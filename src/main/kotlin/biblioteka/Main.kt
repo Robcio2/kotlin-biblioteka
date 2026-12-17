@@ -56,6 +56,7 @@ fun printNumbered(books: List<Book>) {
     books.forEachIndexed { index, book ->
         println("  ${index + 1}. ${book.title} (${book.author})")
     }
+    println("  0. Powrot do menu")
 }
 
 fun showAllBooks(library: Library) {
@@ -99,6 +100,7 @@ fun selectBook(library: Library, options: List<Book>): Book? {
     if (input.isEmpty()) return null
 
     val number = input.toIntOrNull()
+    if (number == 0) return null
     val book = if (number != null) options.getOrNull(number - 1) else library.findByTitle(input)
 
     if (book == null) {
