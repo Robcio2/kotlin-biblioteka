@@ -12,6 +12,10 @@ class Library {
 
     fun getBooks(): List<Book> = books.toList()
 
+    fun getAvailableBooks(): List<Book> = books.filter { it.isAvailable }
+
+    fun getBorrowedBooks(): List<Book> = books.filter { !it.isAvailable }
+
     fun findByTitle(title: String): Book? =
         books.find { it.title.equals(title.trim(), ignoreCase = true) }
 

@@ -1,6 +1,7 @@
 package biblioteka
 
 import java.time.Year
+import kotlin.system.exitProcess
 
 fun main() {
     val library = Library()
@@ -9,123 +10,146 @@ fun main() {
     var running = true
     while (running) {
         printMenu()
-        when (readNumber("Wybierz opcję: ")) {
+        when (readNumber("Wybor: ")) {
             1 -> showAllBooks(library)
             2 -> addNewBook(library)
             3 -> borrowBook(library)
             4 -> returnBook(library)
             5 -> searchBooks(library, byAuthor = false)
             6 -> searchBooks(library, byAuthor = true)
-            0 -> {
-                println("Do widzenia!")
-                running = false
-            }
-            null -> println("To nie jest liczba. Wpisz numer opcji.")
-            else -> println("Nie ma takiej opcji. Wybierz liczbę od 0 do 6.")
+            0 -> running = false
+            null -> println("Podaj numer opcji.")
+            else -> println("Nie ma takiej opcji.")
         }
     }
 }
 
 fun addSampleBooks(library: Library) {
     library.addBook(Book("Pan Tadeusz", "Adam Mickiewicz", 1834))
-    library.addBook(Book("Lalka", "Bolesław Prus", 1890))
+    library.addBook(Book("Lalka", "Boleslaw Prus", 1890))
     library.addBook(Book("Quo vadis", "Henryk Sienkiewicz", 1896))
-    library.addBook(Book("Solaris", "Stanisław Lem", 1961))
-    library.addBook(Book("Ostatnie życzenie", "Andrzej Sapkowski", 1993))
+    library.addBook(Book("Solaris", "Stanislaw Lem", 1961))
+    library.addBook(Book("Ostatnie zyczenie", "Andrzej Sapkowski", 1993))
 }
 
 fun printMenu() {
     println()
-    println("========== BIBLIOTEKA ==========")
-    println("1 - Wyświetl wszystkie książki")
-    println("2 - Dodaj nową książkę")
-    println("3 - Wypożycz książkę")
-    println("4 - Zwróć książkę")
+    println("--- BIBLIOTEKA ---")
+    println("1 - Wyswietl wszystkie ksiazki")
+    println("2 - Dodaj nowa ksiazke")
+    println("3 - Wypozycz ksiazke")
+    println("4 - Zwroc ksiazke")
     println("5 - Szukaj po tytule")
     println("6 - Szukaj po autorze")
-    println("0 - Zakończ program")
+    println("0 - Zakoncz program")
 }
 
 fun readText(prompt: String): String {
     print(prompt)
-    return readlnOrNull()?.trim() ?: ""
+    val line = readlnOrNull() ?: exitProcess(0)
+    return line.trim()
 }
 
 fun readNumber(prompt: String): Int? = readText(prompt).toIntOrNull()
 
+fun printNumbered(books: List<Book>) {
+    books.forEachIndexed { index, book ->
+        println("  ${index + 1}. ${book.title} (${book.author})")
+    }
+}
+
 fun showAllBooks(library: Library) {
     val books = library.getBooks()
     if (books.isEmpty()) {
-        println("Biblioteka jest pusta.")
+        println("Brak ksiazek.")
         return
     }
-    println("Książki w bibliotece (${books.size}):")
     books.forEach { it.printInfo() }
 }
 
 fun addNewBook(library: Library) {
-    val title = readText("Tytuł: ")
+    val title = readText("Tytul: ")
     if (title.isEmpty()) {
-        println("Tytuł nie może być pusty.")
+        println("Tytul nie moze byc pusty.")
         return
     }
 
     val author = readText("Autor: ")
     if (author.isEmpty()) {
-        println("Autor nie może być pusty.")
+        println("Autor nie moze byc pusty.")
         return
     }
 
     val currentYear = Year.now().value
     val year = readNumber("Rok wydania: ")
     if (year == null || year !in 1..currentYear) {
-        println("Rok musi być liczbą od 1 do $currentYear.")
+        println("Niepoprawny rok (dozwolone 1-$currentYear).")
         return
     }
 
     if (library.addBook(Book(title, author, year))) {
-        println("Dodano książkę \"$title\".")
+        println("Dodano \"$title\".")
     } else {
-        println("Książka o tytule \"$title\" już jest w bibliotece.")
+        println("\"$title\" juz jest w bibliotece.")
     }
+}
+
+fun selectBook(library: Library, options: List<Book>): Book? {
+    val input = readText("Numer z listy lub tytul: ")
+    if (input.isEmpty()) return null
+
+    val number = input.toIntOrNull()
+    val book = if (number != null) options.getOrNull(number - 1) else library.findByTitle(input)
+
+    if (book == null) {
+        if (number != null) println("Nie ma pozycji nr $number.")
+        else println("Nie ma ksiazki \"$input\".")
+    }
+    return book
 }
 
 fun borrowBook(library: Library) {
-    val title = readText("Tytuł książki do wypożyczenia: ")
-    val book = library.findByTitle(title)
-    when {
-        book == null -> println("Nie ma książki o tytule \"$title\".")
-        book.borrow() -> println("Wypożyczono \"${book.title}\".")
-        else -> println("Książka \"${book.title}\" jest już wypożyczona.")
+    val available = library.getAvailableBooks()
+    if (available.isEmpty()) {
+        println("Wszystkie ksiazki sa wypozyczone.")
+        return
     }
+
+    println("Dostepne:")
+    printNumbered(available)
+    val book = selectBook(library, available) ?: return
+
+    if (book.borrow()) println("Wypozyczono \"${book.title}\".")
+    else println("\"${book.title}\" jest juz wypozyczona.")
 }
 
 fun returnBook(library: Library) {
-    val title = readText("Tytuł zwracanej książki: ")
-    val book = library.findByTitle(title)
-    when {
-        book == null -> println("Nie ma książki o tytule \"$title\".")
-        book.giveBack() -> println("Zwrócono \"${book.title}\". Dziękujemy!")
-        else -> println("Książka \"${book.title}\" nie była wypożyczona.")
+    val borrowed = library.getBorrowedBooks()
+    if (borrowed.isEmpty()) {
+        println("Zadna ksiazka nie jest wypozyczona.")
+        return
     }
+
+    println("Wypozyczone:")
+    printNumbered(borrowed)
+    val book = selectBook(library, borrowed) ?: return
+
+    if (book.giveBack()) println("Zwrocono \"${book.title}\".")
+    else println("\"${book.title}\" nie byla wypozyczona.")
 }
 
 fun searchBooks(library: Library, byAuthor: Boolean) {
-    val phrase = readText(if (byAuthor) "Autor (lub jego fragment): " else "Tytuł (lub jego fragment): ")
-    if (phrase.isEmpty()) {
-        println("Wpisz chociaż jeden znak.")
-        return
-    }
+    val phrase = readText(if (byAuthor) "Autor: " else "Tytul: ")
+    if (phrase.isEmpty()) return
 
     val found = if (byAuthor) library.searchByAuthor(phrase) else library.searchByTitle(phrase)
     if (found.isEmpty()) {
-        println("Nic nie znaleziono dla \"$phrase\".")
+        println("Nic nie znaleziono.")
         return
     }
 
-    println("Znaleziono: ${found.size}")
     found.forEach {
-        println("--------------------")
+        println()
         it.printDetails()
     }
 }

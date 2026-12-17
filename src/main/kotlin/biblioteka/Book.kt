@@ -8,7 +8,7 @@ data class Book(
 ) : Borrowable {
 
     val statusText: String
-        get() = if (isAvailable) "dostępna" else "wypożyczona"
+        get() = if (isAvailable) "dostepna" else "wypozyczona"
 
     override fun borrow(): Boolean {
         if (!isAvailable) return false
@@ -23,6 +23,6 @@ data class Book(
     }
 
     fun printInfo() {
-        println("$title – $author ($year) [$statusText]")
+        println("$title - $author ($year) [$statusText]")
     }
 }
